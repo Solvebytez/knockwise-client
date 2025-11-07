@@ -21,7 +21,8 @@ export function DashboardHeader() {
 
   const handleLogout = async () => {
     try {
-      await LogoutService.logout();
+      const { logout } = useAuthStore.getState();
+      await logout();
     } catch (error) {
       console.error("Logout failed:", error);
       // Fallback to force logout

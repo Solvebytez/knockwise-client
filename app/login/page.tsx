@@ -58,19 +58,66 @@ export default function LoginPage() {
       console.log("response.data", response.data);
       console.log("response.headers", response.headers);
       console.log("Cookies in response:", response.headers["set-cookie"]);
+      console.log("Response status:", response.status);
+      console.log("Response statusText:", response.statusText);
+
+      // Check if cookies are being set
+      setTimeout(() => {
+        console.log("Cookies after login (delayed):", document.cookie);
+      }, 1000);
+
       return response.data;
     },
     onSuccess: (data: any) => {
-      console.log("data", data.user);
-      const userData = data.user as User;
+      console.log("Login response data:", data);
+      console.log("User data:", data.user);
+      console.log("Data structure:", JSON.stringify(data, null, 2));
+
+      // Handle the correct response structure from backend
+      const userData = data.data?.user;
+
+      if (!userData || !userData.name) {
+        console.error("Invalid user data received:", userData);
+        console.error("Full response:", data);
+        setError("root", {
+          message: "Invalid response from server - missing user data",
+        });
+        return;
+      }
+
+      console.log("Setting user data:", userData);
       setUser(userData);
 
-      // Redirect based on user role
-      if (userData.role === "AGENT") {
-        window.location.href = "/agent";
-      } else {
-        window.location.href = "/dashboard";
+      // Check store state after setting user
+      const { user: currentUser, isLoading: currentLoading } =
+        useAuthStore.getState();
+      console.log("Store state after setUser:", {
+        currentUser,
+        currentLoading,
+      });
+
+      // Check localStorage after setting user
+      if (typeof window !== "undefined") {
+        const stored = localStorage.getItem("auth-storage");
+        console.log("localStorage after setUser:", stored);
       }
+
+      // Check cookies after setting user
+      console.log("Cookies after setUser:", document.cookie);
+
+      // Wait a moment for cookies to be set and then redirect
+      setTimeout(() => {
+        console.log("Final cookies check:", document.cookie);
+
+        // Use Next.js router for better state management
+        if (userData.role === "AGENT") {
+          console.log("Redirecting to /agent");
+          router.push("/agent");
+        } else {
+          console.log("Redirecting to /dashboard");
+          router.push("/dashboard");
+        }
+      }, 1000); // Increased delay to ensure store state is updated
     },
   });
 
@@ -86,29 +133,6 @@ export default function LoginPage() {
     console.log("Final submit data:", submitData);
 
     signInMutation.mutate(submitData, {
-      onSuccess: (data: any) => {
-        console.log("Login successful, redirecting...");
-        console.log("Login response data:", data);
-        const userData = data.user as User;
-        setUser(userData);
-
-        // Check cookies after login
-        console.log("Cookies after login:", document.cookie);
-
-        // Wait a moment for cookies to be set
-        setTimeout(() => {
-          console.log("Cookies after timeout:", document.cookie);
-
-          // Redirect based on user role using window.location for stability
-          if (userData.role === "AGENT") {
-            console.log("Redirecting to /agent");
-            window.location.replace("/agent");
-          } else {
-            console.log("Redirecting to /dashboard");
-            window.location.replace("/dashboard");
-          }
-        }, 100);
-      },
       onError: (error: any) => {
         console.error("Login error:", error);
         setError("root", {
@@ -151,6 +175,7 @@ export default function LoginPage() {
               <Input
                 type="email"
                 placeholder="Email"
+                autoComplete="email"
                 {...register("email", {
                   required: "Email is required",
                   pattern: {
@@ -175,6 +200,7 @@ export default function LoginPage() {
               <Input
                 type="password"
                 placeholder="Password"
+                autoComplete="current-password"
                 {...register("password", {
                   required: "Password is required",
                   minLength: {

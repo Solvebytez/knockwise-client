@@ -20,8 +20,11 @@ export function AgentHeader() {
   const { user } = useAuthStore();
 
   const handleLogout = async () => {
+    console.log("🔄 AgentHeader: Logout button clicked");
     try {
-      await LogoutService.logout();
+      const { logout } = useAuthStore.getState();
+      console.log("🔄 AgentHeader: Calling store logout function");
+      await logout();
     } catch (error) {
       console.error("Logout failed:", error);
       // Fallback to force logout

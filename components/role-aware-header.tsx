@@ -8,6 +8,15 @@ export function RoleAwareHeader() {
   const { user, isLoading } = useAuthStore();
   const userRole = user?.role;
 
+  console.log("RoleAwareHeader render:", { user, isLoading, userRole });
+
+  // Debug: Check localStorage on every render (client-side only)
+  if (typeof window !== "undefined") {
+    const stored = localStorage.getItem("auth-storage");
+    console.log("🔍 localStorage in RoleAwareHeader:", stored);
+    console.log("🔍 cookies in RoleAwareHeader:", document.cookie);
+  }
+
   // Show loading state while user data is being fetched
   if (isLoading) {
     return (
