@@ -174,7 +174,6 @@ export const useAuthStore = create<AuthStore>()((set, get) => {
         const response = (await Promise.race([
           apiInstance.get("/users/my-profile", {
             withCredentials: true,
-            _skipTokenCheck: false, // Allow token check for this request
           }),
           timeoutPromise,
         ])) as any;
@@ -193,7 +192,6 @@ export const useAuthStore = create<AuthStore>()((set, get) => {
               "Cache-Control": "no-cache",
               Pragma: "no-cache",
             },
-            _skipTokenCheck: false,
           });
           console.log("Fresh response data:", freshResponse.data);
 
