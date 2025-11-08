@@ -12,10 +12,15 @@ interface CustomAxiosRequestConfig extends InternalAxiosRequestConfig {
   _skipTokenCheck?: boolean;
 }
 
-const baseURL =
-  process.env.NODE_ENV === "production"
-    ? "/api"
-    : process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api";
+const envApiUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
+const baseURL = envApiUrl || "http://localhost:4000/api";
+
+if (!envApiUrl) {
+  console.warn(
+    "⚠️ NEXT_PUBLIC_API_URL is not set. Falling back to http://localhost:4000/api"
+  );
+}
+
 console.log("🔗 API Instance baseURL:", baseURL);
 console.log("🔗 NEXT_PUBLIC_API_URL env var:", process.env.NEXT_PUBLIC_API_URL);
 
