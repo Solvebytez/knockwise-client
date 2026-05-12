@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 const navigationItems = [
   { id: "home", label: "Home", href: "/dashboard" },
   { id: "territory", label: "Territory Management", href: "/territory-map" },
-  { id: "auto-zone", label: "Auto Zone Creation", href: "/auto-zone-creation" },
+  // { id: "auto-zone", label: "Auto Zone Creation", href: "/auto-zone-creation" },
   { id: "team", label: "Create Team/Member", href: "/create-team" },
 ];
 

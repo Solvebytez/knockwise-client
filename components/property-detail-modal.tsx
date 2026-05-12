@@ -121,10 +121,10 @@ export function PropertyDetailModal({
                         {detailedProperty.resident?.status === 'visited' ? 'Visited' :
                          detailedProperty.resident?.status === 'not-visited' ? 'Not Visited' :
                          detailedProperty.resident?.status === 'interested' ? 'Interested' :
-                         detailedProperty.resident?.status === 'callback' ? 'Callback' :
                          detailedProperty.resident?.status === 'appointment' ? 'Appointment' :
                          detailedProperty.resident?.status === 'follow-up' ? 'Follow-up' :
                          detailedProperty.resident?.status === 'not-interested' ? 'Not Interested' :
+                         detailedProperty.resident?.status === 'not-opened' ? 'Not Opened' :
                          'Not Visited'}
                       </Badge>
                     </div>

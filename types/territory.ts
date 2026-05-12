@@ -18,10 +18,10 @@ export type ResidentStatus =
   | "not-visited"
   | "interested"
   | "visited"
-  | "callback"
   | "appointment"
   | "follow-up"
-  | "not-interested";
+  | "not-interested"
+  | "not-opened";
 
 export type TerritoryStatus = "draft" | "assigned" | "active" | "inactive";
 

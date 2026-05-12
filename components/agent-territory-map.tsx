@@ -35,20 +35,20 @@ const statusColors: Record<ResidentStatus, string> = {
   "not-visited": "#6B7280", // Gray
   interested: "#10B981", // Green
   visited: "#3B82F6", // Blue
-  callback: "#F59E0B", // Yellow
   appointment: "#8B5CF6", // Purple
   "follow-up": "#EF4444", // Red
   "not-interested": "#EC4899", // Pink
+  "not-opened": "#F97316", // Orange
 };
 
 const statusLabels: Record<ResidentStatus, string> = {
   "not-visited": "Not Visited",
   interested: "Interested",
   visited: "Visited",
-  callback: "Callback",
   appointment: "Appointment",
   "follow-up": "Follow-up",
   "not-interested": "Not Interested",
+  "not-opened": "Not Opened",
 };
 
 export function AgentTerritoryMap() {

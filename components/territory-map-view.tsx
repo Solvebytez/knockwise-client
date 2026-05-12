@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+} from "react";
 
 import { GoogleMap, Marker, Polygon } from "@react-google-maps/api";
 import { useGoogleMaps } from "@/components/google-maps-provider";
@@ -96,14 +102,25 @@ interface Territory {
   };
 }
 
+/** Outer ring [lng, lat][] for GeoJSON Polygon, or null if missing/invalid */
+function getPolygonOuterRing(
+  boundary: { type?: string; coordinates?: number[][][] } | null | undefined
+): [number, number][] | null {
+  const rings = boundary?.coordinates;
+  if (!Array.isArray(rings) || rings.length === 0) return null;
+  const outer = rings[0];
+  if (!Array.isArray(outer) || outer.length < 3) return null;
+  return outer as [number, number][];
+}
+
 const statusColors = {
   "not-visited": "#EF4444", // red
   interested: "#F59E0B", // amber
   visited: "#10B981", // emerald
-  callback: "#8B5CF6", // violet
   appointment: "#3B82F6", // blue
   "follow-up": "#EC4899", // pink
   "not-interested": "#6B7280", // gray
+  "not-opened": "#F97316", // orange
 };
 
 export function TerritoryMapView({ territoryId }: TerritoryMapViewProps) {
@@ -116,10 +133,10 @@ export function TerritoryMapView({ territoryId }: TerritoryMapViewProps) {
     "not-visited": 0,
     interested: 0,
     visited: 0,
-    callback: 0,
     appointment: 0,
     "follow-up": 0,
     "not-interested": 0,
+    "not-opened": 0,
   });
   const [stats, setStats] = useState({
     totalHomes: 0,
@@ -197,6 +214,11 @@ export function TerritoryMapView({ territoryId }: TerritoryMapViewProps) {
   const mapRef = useRef<google.maps.Map | null>(null);
 
   const { isLoaded, loadError } = useGoogleMaps();
+
+  const territoryBoundaryRing = useMemo(
+    () => getPolygonOuterRing(territory?.boundary),
+    [territory]
+  );
 
   // Fetch territory and properties data
   useEffect(() => {
@@ -316,15 +338,14 @@ export function TerritoryMapView({ territoryId }: TerritoryMapViewProps) {
       // Set hybrid view by default
       map.setMapTypeId(google.maps.MapTypeId.HYBRID);
 
-      if (territory?.boundary) {
+      const boundaryRing = getPolygonOuterRing(territory?.boundary);
+      if (boundaryRing) {
         // Add a small delay to ensure map is fully loaded
         setTimeout(() => {
           const bounds = new window.google.maps.LatLngBounds();
-          territory.boundary.coordinates[0].forEach(
-            ([lng, lat]: [number, number]) => {
-              bounds.extend(new window.google.maps.LatLng(lat, lng));
-            }
-          );
+          boundaryRing.forEach(([lng, lat]: [number, number]) => {
+            bounds.extend(new window.google.maps.LatLng(lat, lng));
+          });
           map.fitBounds(bounds);
           // Set a reasonable zoom level that's not too zoomed in
           setTimeout(() => {
@@ -414,6 +435,9 @@ export function TerritoryMapView({ territoryId }: TerritoryMapViewProps) {
       detailedProperty?.resident?.lastVisited
     );
 
+    // Get today's date in YYYY-MM-DD format
+    const today = new Date().toISOString().split("T")[0];
+
     // Initialize form data with current property values
     setEditFormData({
       address: property.address,
@@ -430,7 +454,7 @@ export function TerritoryMapView({ territoryId }: TerritoryMapViewProps) {
         const propertyDate = property.lastVisited
           ? new Date(property.lastVisited).toISOString().split("T")[0]
           : "";
-        const finalDate = detailedDate || propertyDate;
+        const finalDate = detailedDate || propertyDate || today;
         console.log("🔍 Debug - Formatted lastVisited date:", finalDate);
         return finalDate;
       })(),
@@ -877,13 +901,14 @@ export function TerritoryMapView({ territoryId }: TerritoryMapViewProps) {
     lat: number,
     lng: number
   ): Promise<boolean> => {
-    if (!territory?.boundary) return false;
+    const ring = getPolygonOuterRing(territory?.boundary);
+    if (!ring) return false;
 
     try {
       // Use Google Maps geometry library to check if point is inside polygon
       const point = new window.google.maps.LatLng(lat, lng);
       const polygon = new window.google.maps.Polygon({
-        paths: territory.boundary.coordinates[0].map(
+        paths: ring.map(
           (coord: [number, number]) =>
             new window.google.maps.LatLng(coord[1], coord[0])
         ),
@@ -1082,13 +1107,14 @@ export function TerritoryMapView({ territoryId }: TerritoryMapViewProps) {
     lat: number,
     lng: number
   ): Promise<boolean> => {
-    if (!territory?.boundary) return false;
+    const ring = getPolygonOuterRing(territory?.boundary);
+    if (!ring) return false;
 
     try {
       // Use Google Maps geometry library to check if point is inside polygon
       const point = new window.google.maps.LatLng(lat, lng);
       const polygon = new window.google.maps.Polygon({
-        paths: territory.boundary.coordinates[0].map(
+        paths: ring.map(
           (coord: [number, number]) =>
             new window.google.maps.LatLng(coord[1], coord[0])
         ),
@@ -1480,12 +1506,15 @@ export function TerritoryMapView({ territoryId }: TerritoryMapViewProps) {
   };
 
   const handleFocusCurrentZone = () => {
-    if (mapRef.current && territory?.boundary) {
+    if (
+      mapRef.current &&
+      (territoryBoundaryRing || properties.length > 0)
+    ) {
       const bounds = new google.maps.LatLngBounds();
 
       // Add boundary coordinates to bounds
-      if (territory.boundary.coordinates && territory.boundary.coordinates[0]) {
-        territory.boundary.coordinates[0].forEach((coord: [number, number]) => {
+      if (territoryBoundaryRing) {
+        territoryBoundaryRing.forEach((coord: [number, number]) => {
           bounds.extend({ lat: coord[1], lng: coord[0] });
         });
       }
@@ -1717,10 +1746,10 @@ export function TerritoryMapView({ territoryId }: TerritoryMapViewProps) {
                 <SelectItem value="not-visited">Not Visited</SelectItem>
                 <SelectItem value="interested">Interested</SelectItem>
                 <SelectItem value="visited">Visited</SelectItem>
-                <SelectItem value="callback">Callback</SelectItem>
                 <SelectItem value="appointment">Appointment</SelectItem>
                 <SelectItem value="follow-up">Follow-up</SelectItem>
                 <SelectItem value="not-interested">Not Interested</SelectItem>
+                <SelectItem value="not-opened">Not Opened</SelectItem>
               </SelectContent>
             </Select>
 
@@ -1936,11 +1965,11 @@ export function TerritoryMapView({ territoryId }: TerritoryMapViewProps) {
           <GoogleMap
             mapContainerStyle={{ width: "100%", height: "100%" }}
             center={
-              territory?.boundary?.coordinates
+              territoryBoundaryRing
                 ? undefined
                 : { lat: 28.6358, lng: 77.2777 }
             }
-            zoom={territory?.boundary?.coordinates ? undefined : 16}
+            zoom={territoryBoundaryRing ? undefined : 16}
             onLoad={onLoad}
             onClick={handleMapClick}
             options={{
@@ -1998,9 +2027,9 @@ export function TerritoryMapView({ territoryId }: TerritoryMapViewProps) {
               </div>
             </div>
             {/* Territory Boundary */}
-            {territory?.boundary && (
+            {territoryBoundaryRing && (
               <Polygon
-                paths={territory.boundary.coordinates[0].map(
+                paths={territoryBoundaryRing.map(
                   ([lng, lat]: [number, number]) => ({
                     lat,
                     lng,
@@ -2321,6 +2350,156 @@ export function TerritoryMapView({ territoryId }: TerritoryMapViewProps) {
 
             {/* Form Content */}
             <div className="p-6 space-y-6">
+              {/* Edit Validation Errors */}
+              {editValidationErrors.length > 0 && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+                  <div className="text-red-800 text-sm">
+                    <div className="font-medium mb-2">
+                      Please fix the following errors:
+                    </div>
+                    <ul className="list-disc list-inside space-y-1">
+                      {editValidationErrors.map((error, index) => (
+                        <li key={index}>{error}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              )}
+
+              {/* Edit Validation Status */}
+              {isEditValidating && (
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                  <div className="flex items-center gap-2 text-blue-800 text-sm">
+                    <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                    Validating location and checking requirements...
+                  </div>
+                </div>
+              )}
+
+              {/* Status & Tracking Section */}
+              <div className="space-y-4 bg-green-50 p-4 rounded-lg border border-green-100">
+                <div className="flex items-center gap-2">
+                  <div className="w-1 h-6 bg-green-500 rounded-full"></div>
+                  <h3 className="text-lg font-medium text-gray-900">
+                    Status & Tracking
+                  </h3>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-gray-700">
+                      Status *
+                    </label>
+                    <select
+                      value={editFormData.status}
+                      onChange={(e) =>
+                        handleFormChange("status", e.target.value)
+                      }
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    >
+                      <option value="not-visited">Not Visited</option>
+                      <option value="interested">Interested</option>
+                      <option value="visited">Visited</option>
+                      <option value="not-opened">Not Opened</option>
+                      <option value="appointment">Appointment</option>
+                      <option value="follow-up">Follow-up</option>
+                      <option value="not-interested">Not Interested</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-gray-700">
+                      Last Visited{" "}
+                      {editFormData.status !== "not-visited" && (
+                        <span className="text-red-500">*</span>
+                      )}
+                    </label>
+                    <div
+                      className="relative"
+                      onClick={(e) => e.stopPropagation()}
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onTouchStart={(e) => e.stopPropagation()}
+                    >
+                      <input
+                        type="date"
+                        value={editFormData.lastVisited}
+                        onChange={(e) =>
+                          handleFormChange("lastVisited", e.target.value)
+                        }
+                        onClick={(e) => e.stopPropagation()}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        onFocus={(e) => e.stopPropagation()}
+                        className="w-full px-3 py-2 pr-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      />
+                      <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
+                        <Calendar className="w-4 h-4 text-gray-400" />
+                      </div>
+                    </div>
+                    {editFormData.status !== "not-visited" &&
+                      !editFormData.lastVisited && (
+                        <p className="text-xs text-gray-500">
+                          Required when status is not "Not Visited"
+                        </p>
+                      )}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700">
+                    Notes
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={editFormData.notes}
+                    onChange={(e) => handleFormChange("notes", e.target.value)}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+                    placeholder="Enter agent notes about the visit/interaction..."
+                  ></textarea>
+                </div>
+              </div>
+
+              {/* Contact Information Section */}
+              <div className="space-y-4 bg-purple-50 p-4 rounded-lg border border-purple-100">
+                <div className="flex items-center gap-2">
+                  <div className="w-1 h-6 bg-purple-500 rounded-full"></div>
+                  <h3 className="text-lg font-medium text-gray-900">
+                    Contact Information
+                  </h3>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-gray-700">
+                      Phone
+                    </label>
+                    <input
+                      type="tel"
+                      value={editFormData.phone}
+                      onChange={(e) =>
+                        handleFormChange("phone", e.target.value)
+                      }
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      placeholder="Enter phone number"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-gray-700">
+                      Email
+                    </label>
+                    <input
+                      type="email"
+                      value={editFormData.email}
+                      onChange={(e) =>
+                        handleFormChange("email", e.target.value)
+                      }
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                      placeholder="Enter email address"
+                    />
+                  </div>
+                </div>
+              </div>
+
               {/* Basic Information Section */}
               <div className="space-y-4 bg-blue-50 p-4 rounded-lg border border-blue-100">
                 <div className="flex items-center gap-2">
@@ -2424,230 +2603,6 @@ export function TerritoryMapView({ territoryId }: TerritoryMapViewProps) {
                       }
                       className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                       placeholder="Enter latitude"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Edit Validation Errors */}
-              {editValidationErrors.length > 0 && (
-                <div className="bg-red-50 border border-red-200 rounded-lg p-3">
-                  <div className="text-red-800 text-sm">
-                    <div className="font-medium mb-2">
-                      Please fix the following errors:
-                    </div>
-                    <ul className="list-disc list-inside space-y-1">
-                      {editValidationErrors.map((error, index) => (
-                        <li key={index}>{error}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              )}
-
-              {/* Edit Validation Status */}
-              {isEditValidating && (
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                  <div className="flex items-center gap-2 text-blue-800 text-sm">
-                    <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-                    Validating location and checking requirements...
-                  </div>
-                </div>
-              )}
-
-              {/* Status & Tracking Section */}
-              <div className="space-y-4 bg-green-50 p-4 rounded-lg border border-green-100">
-                <div className="flex items-center gap-2">
-                  <div className="w-1 h-6 bg-green-500 rounded-full"></div>
-                  <h3 className="text-lg font-medium text-gray-900">
-                    Status & Tracking
-                  </h3>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700">
-                      Status *
-                    </label>
-                    <select
-                      value={editFormData.status}
-                      onChange={(e) =>
-                        handleFormChange("status", e.target.value)
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    >
-                      <option value="not-visited">Not Visited</option>
-                      <option value="interested">Interested</option>
-                      <option value="visited">Visited</option>
-                      <option value="callback">Callback</option>
-                      <option value="appointment">Appointment</option>
-                      <option value="follow-up">Follow-up</option>
-                      <option value="not-interested">Not Interested</option>
-                    </select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700">
-                      Last Visited{" "}
-                      {editFormData.status !== "not-visited" && (
-                        <span className="text-red-500">*</span>
-                      )}
-                    </label>
-                    <div
-                      className="relative"
-                      onClick={(e) => e.stopPropagation()}
-                      onMouseDown={(e) => e.stopPropagation()}
-                      onTouchStart={(e) => e.stopPropagation()}
-                    >
-                      <input
-                        type="date"
-                        value={editFormData.lastVisited}
-                        onChange={(e) =>
-                          handleFormChange("lastVisited", e.target.value)
-                        }
-                        onClick={(e) => e.stopPropagation()}
-                        onMouseDown={(e) => e.stopPropagation()}
-                        onFocus={(e) => e.stopPropagation()}
-                        className="w-full px-3 py-2 pr-10 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      />
-                      <div className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
-                        <Calendar className="w-4 h-4 text-gray-400" />
-                      </div>
-                    </div>
-                    {editFormData.status !== "not-visited" &&
-                      !editFormData.lastVisited && (
-                        <p className="text-xs text-gray-500">
-                          Required when status is not "Not Visited"
-                        </p>
-                      )}
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-700">
-                    Notes
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={editFormData.notes}
-                    onChange={(e) => handleFormChange("notes", e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
-                    placeholder="Enter agent notes about the visit/interaction..."
-                  ></textarea>
-                </div>
-              </div>
-
-              {/* Contact Information Section */}
-              <div className="space-y-4 bg-purple-50 p-4 rounded-lg border border-purple-100">
-                <div className="flex items-center gap-2">
-                  <div className="w-1 h-6 bg-purple-500 rounded-full"></div>
-                  <h3 className="text-lg font-medium text-gray-900">
-                    Contact Information
-                  </h3>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700">
-                      Phone
-                    </label>
-                    <input
-                      type="tel"
-                      value={editFormData.phone}
-                      onChange={(e) =>
-                        handleFormChange("phone", e.target.value)
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="Enter phone number"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700">
-                      Email
-                    </label>
-                    <input
-                      type="email"
-                      value={editFormData.email}
-                      onChange={(e) =>
-                        handleFormChange("email", e.target.value)
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="Enter email address"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Owner Information Section */}
-              <div className="space-y-4 bg-orange-50 p-4 rounded-lg border border-orange-100">
-                <div className="flex items-center gap-2">
-                  <div className="w-1 h-6 bg-orange-500 rounded-full"></div>
-                  <h3 className="text-lg font-medium text-gray-900">
-                    Owner Information
-                  </h3>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700">
-                      Owner Name
-                    </label>
-                    <input
-                      type="text"
-                      value={editFormData.ownerName}
-                      onChange={(e) =>
-                        handleFormChange("ownerName", e.target.value)
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="Enter owner name"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700">
-                      Owner Phone
-                    </label>
-                    <input
-                      type="tel"
-                      value={editFormData.ownerPhone}
-                      onChange={(e) =>
-                        handleFormChange("ownerPhone", e.target.value)
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="Enter owner phone"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700">
-                      Owner Email
-                    </label>
-                    <input
-                      type="email"
-                      value={editFormData.ownerEmail}
-                      onChange={(e) =>
-                        handleFormChange("ownerEmail", e.target.value)
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="Enter owner email"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700">
-                      Owner Mailing Address
-                    </label>
-                    <input
-                      type="text"
-                      value={editFormData.ownerMailingAddress}
-                      onChange={(e) =>
-                        handleFormChange("ownerMailingAddress", e.target.value)
-                      }
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      placeholder="Enter owner mailing address"
                     />
                   </div>
                 </div>
