@@ -117,6 +117,7 @@ const statusColors = {
   "not-visited": "#EF4444", // red
   interested: "#F59E0B", // amber
   visited: "#10B981", // emerald
+  callback: "#D97706", // amber-600
   appointment: "#3B82F6", // blue
   "follow-up": "#EC4899", // pink
   "not-interested": "#6B7280", // gray
@@ -133,6 +134,7 @@ export function TerritoryMapView({ territoryId }: TerritoryMapViewProps) {
     "not-visited": 0,
     interested: 0,
     visited: 0,
+    callback: 0,
     appointment: 0,
     "follow-up": 0,
     "not-interested": 0,
@@ -302,6 +304,7 @@ export function TerritoryMapView({ territoryId }: TerritoryMapViewProps) {
       appointment: 0,
       "follow-up": 0,
       "not-interested": 0,
+      "not-opened": 0,
     };
 
     let visitedCount = 0;

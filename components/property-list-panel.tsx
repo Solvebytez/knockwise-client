@@ -46,6 +46,7 @@ const statusConfig = {
   'not-visited': { label: 'Not Visited', color: 'bg-red-100 text-red-800', icon: Clock, dotColor: 'bg-red-500' },
   'interested': { label: 'Interested', color: 'bg-yellow-100 text-yellow-800', icon: Heart, dotColor: 'bg-yellow-500' },
   'visited': { label: 'Visited', color: 'bg-green-100 text-green-800', icon: CheckCircle, dotColor: 'bg-green-500' },
+  'callback': { label: 'Callback', color: 'bg-amber-100 text-amber-800', icon: Phone, dotColor: 'bg-amber-500' },
   'appointment': { label: 'Appointment', color: 'bg-blue-100 text-blue-800', icon: Calendar, dotColor: 'bg-blue-500' },
   'follow-up': { label: 'Follow-up', color: 'bg-pink-100 text-pink-800', icon: Clock, dotColor: 'bg-pink-500' },
   'not-interested': { label: 'Not Interested', color: 'bg-gray-100 text-gray-800', icon: User, dotColor: 'bg-gray-500' },
