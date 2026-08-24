@@ -41,26 +41,23 @@ export function MetricsOverviewIndependent() {
                 title="Total Users"
                 subtitle="Across all roles"
                 buttonText="View Users"
-                changeText="+5% this month"
-                onClick={() => router.push("/users")}
+                onClick={() => router.push("/create-team")}
               />
               <MetricCard
                 icon={UserCheck}
                 value={systemAnalytics.data?.activeAgents?.toString() || "0"}
                 title="Active Agents"
-                subtitle="Currently working"
+                subtitle="Assigned to a territory"
                 buttonText="View Agents"
-                changeText="+12 this week"
-                onClick={() => router.push("/agents")}
+                onClick={() => router.push("/create-team")}
               />
               <MetricCard
                 icon={Users2}
                 value={systemAnalytics.data?.totalTeams?.toString() || "0"}
                 title="Total Teams"
-                subtitle="Organized groups"
+                subtitle="Brokerage teams"
                 buttonText="View Teams"
-                changeText="+1 new team"
-                onClick={() => router.push("/teams")}
+                onClick={() => router.push("/create-team")}
               />
             </>
           )}
@@ -86,33 +83,28 @@ export function MetricsOverviewIndependent() {
             title="Active Territories"
             subtitle="Mapped & assigned"
             buttonText="View Territories"
-            changeText="+3 new this week"
             onClick={() => router.push("/territory-map")}
           />
-          {user?.role !== "SUPERADMIN" && (
-            <>
-              <MetricCard
-                icon={Map}
-                value={territoryStats.data?.totalTerritories?.toString() || "0"}
-                title="Total Territories"
-                subtitle="All territories"
-                buttonText="View All"
-                changeText="All time"
-                onClick={() => router.push("/territory-map")}
-              />
-              <MetricCard
-                icon={MapPin}
-                value={
-                  territoryStats.data?.unassignedTerritories?.toString() || "0"
-                }
-                title="Unassigned Territories"
-                subtitle="Need assignment"
-                buttonText="Assign Now"
-                changeText="Awaiting assignment"
-                onClick={() => router.push("/territory-map")}
-              />
-            </>
-          )}
+          <MetricCard
+            icon={Map}
+            value={territoryStats.data?.totalTerritories?.toString() || "0"}
+            title="Total Territories"
+            subtitle="All territories"
+            buttonText="View All"
+            changeText="All time"
+            onClick={() => router.push("/territory-map")}
+          />
+          <MetricCard
+            icon={MapPin}
+            value={
+              territoryStats.data?.unassignedTerritories?.toString() || "0"
+            }
+            title="Unassigned Territories"
+            subtitle="Need assignment"
+            buttonText="Assign Now"
+            changeText="Awaiting assignment"
+            onClick={() => router.push("/territory-map")}
+          />
         </>
       )}
     </div>

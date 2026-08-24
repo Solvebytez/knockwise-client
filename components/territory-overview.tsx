@@ -441,11 +441,11 @@ const mockStats: TerritoryStats = {
 
 const fetchTerritories = async (): Promise<Territory[]> => {
   try {
-    const response = await apiInstance.get("/zones/list-all?showAll=true");
+    const response = await apiInstance.get("/zones/list-all");
     return response.data.data || [];
   } catch (error) {
     console.error("Error fetching territories:", error);
-    return mockTerritories;
+    return [];
   }
 };
 
@@ -455,7 +455,7 @@ const fetchTerritoryStats = async (): Promise<TerritoryStats> => {
     return response.data.data || mockStats;
   } catch (error) {
     console.error("Error fetching territory stats:", error);
-    return mockStats;
+    throw error;
   }
 };
 

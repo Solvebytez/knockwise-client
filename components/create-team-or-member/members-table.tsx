@@ -530,7 +530,12 @@ export function MembersTable() {
                       <div className="space-y-2">
                         <div className="flex items-center justify-between text-sm">
                           <span className="text-gray-600">Today:</span>
-                          <span className="font-medium text-gray-900">{member.knockedToday || 0}</span>
+                          <span className={`font-medium ${
+                            (member.knockedToday || 0) > 0 ? "text-green-700" : "text-gray-900"
+                          }`}>
+                            {member.knockedToday || 0}
+                            {(member.knockedToday || 0) > 0 ? " working" : ""}
+                          </span>
                         </div>
                       </div>
                     </td>
@@ -768,7 +773,7 @@ export function MembersTable() {
                     </div>
                     <p className="text-xs text-gray-500 mt-2 flex items-center gap-1">
                       <Shield className="w-3 h-3 flex-shrink-0" />
-                      This is the password used to create the account. User should change it on first login.
+                      This password is hidden. Use Reset Password if they forgot it.
                     </p>
                   </div>
                 </div>

@@ -29,8 +29,8 @@ export default function LoginPage() {
     setError,
   } = useForm<LoginFormData>({
     defaultValues: {
-      email: "agent@knockwise.io",
-      password: "Admin@12345",
+      email: "",
+      password: "",
     },
   });
 
@@ -81,6 +81,26 @@ export default function LoginPage() {
         console.error("Full response:", data);
         setError("root", {
           message: "Invalid response from server - missing user data",
+        });
+        return;
+      }
+
+      const selectedType = localStorage.getItem("selectedUserType");
+      if (selectedType === "SalesRep" && userData.role !== "AGENT") {
+        setError("root", {
+          message: "This account is not a realtor. Choose Team Leader or Super Admin.",
+        });
+        return;
+      }
+      if (selectedType === "SubAdmin" && userData.role !== "SUBADMIN") {
+        setError("root", {
+          message: "This account is not a team leader. Choose the matching role.",
+        });
+        return;
+      }
+      if (selectedType === "SuperAdmin" && userData.role !== "SUPERADMIN") {
+        setError("root", {
+          message: "This account is not a super admin.",
         });
         return;
       }
@@ -246,7 +266,7 @@ export default function LoginPage() {
           </div>
         </form>
 
-        {/* Test credentials info */}
+        {process.env.NODE_ENV === "development" && (
         <div className="mt-8 p-4 bg-gray-50 rounded-lg">
           <h3 className="text-sm font-medium text-gray-700 mb-2">
             Test Credentials:
@@ -281,6 +301,7 @@ export default function LoginPage() {
             </div>
           </div>
         </div>
+        )}
       </div>
     </AuthLayout>
   );

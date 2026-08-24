@@ -16,6 +16,7 @@ import {
 import { UserPlus, Eye, EyeOff, RefreshCw } from "lucide-react"
 import { apiInstance } from "@/lib/apiInstance"
 import { toast } from "sonner"
+import { useAuthStore } from "@/store/userStore"
 
 interface CreateAgentFormData {
   name: string
@@ -38,8 +39,11 @@ interface CreateAgentRequest {
   zoneIds: string[]
 }
 
-const createAgentMutation = async (data: CreateAgentRequest) => {
-  const response = await apiInstance.post("/users/create-agent", data)
+const createMemberMutation = async (data: CreateAgentRequest & { role?: string }) => {
+  const endpoint =
+    data.role === "SUBADMIN" ? "/users/create-subadmin" : "/users/create-agent"
+  const { role, ...payload } = data
+  const response = await apiInstance.post(endpoint, payload)
   return response.data
 }
 
@@ -77,6 +81,8 @@ export function CreateMemberForm({ onSuccess }: CreateMemberFormProps) {
   const [showPassword, setShowPassword] = useState(false)
   const [isGeneratingPassword, setIsGeneratingPassword] = useState(false)
   const queryClient = useQueryClient()
+  const { user } = useAuthStore()
+  const isSuperAdmin = user?.role === "SUPERADMIN"
 
   const {
     register,
@@ -92,15 +98,19 @@ export function CreateMemberForm({ onSuccess }: CreateMemberFormProps) {
       password: "",
       username: "",
       contactNumber: "",
-      role: "",
+      role: isSuperAdmin ? "AGENT" : "AGENT",
     },
   })
 
   const createAgent = useMutation({
-    mutationFn: createAgentMutation,
+    mutationFn: createMemberMutation,
     onSuccess: (data) => {
       console.log('Agent created successfully:', data);
-      toast.success('Team member created successfully!');
+      toast.success(
+        data?.data?.role === "SUBADMIN"
+          ? "Team leader created successfully!"
+          : "Team member created successfully!"
+      );
       reset();
       
       // Invalidate queries to refresh the table and stats
@@ -170,20 +180,21 @@ export function CreateMemberForm({ onSuccess }: CreateMemberFormProps) {
   }
 
   const onSubmit = (data: CreateAgentFormData) => {
-    // Only send the fields that the backend expects
-    const apiData: CreateAgentRequest = {
+    const selectedRole = isSuperAdmin && data.role === "SUBADMIN" ? "SUBADMIN" : "AGENT"
+    const apiData: CreateAgentRequest & { role?: string } = {
       name: data.name,
       email: data.email,
       password: data.password,
       username: data.username,
       contactNumber: data.contactNumber,
-      primaryTeamId: null, // Will be void when creating member first
-      primaryZoneId: null, // Will be void when creating member first
-      teamIds: [], // Will be void when creating member first
-      zoneIds: [], // Will be void when creating member first
+      primaryTeamId: null,
+      primaryZoneId: null,
+      teamIds: [],
+      zoneIds: [],
+      role: selectedRole,
     }
 
-    console.log("Creating agent with data:", apiData)
+    console.log("Creating member with data:", apiData)
     createAgent.mutate(apiData)
   }
 
@@ -340,18 +351,24 @@ export function CreateMemberForm({ onSuccess }: CreateMemberFormProps) {
                 Role
               </label>
               <Select 
+                defaultValue="AGENT"
                 onValueChange={(value) => setValue("role", value)}
                 {...register("role")}
               >
                 <SelectTrigger className="border-gray-300 focus:border-[#42A5F5] focus:ring-[#42A5F5]/20">
-                  <SelectValue placeholder="Role will be set to Agent" />
+                  <SelectValue placeholder={isSuperAdmin ? "Select role" : "Role will be set to Realtor"} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="AGENT">Agent</SelectItem>
+                  <SelectItem value="AGENT">Realtor (door knocker)</SelectItem>
+                  {isSuperAdmin && (
+                    <SelectItem value="SUBADMIN">Team Leader (brokerage)</SelectItem>
+                  )}
                 </SelectContent>
               </Select>
               <p className="text-xs text-gray-500 mt-1">
-                Role will automatically be set to "Agent" by the backend
+                {isSuperAdmin
+                  ? "You can create a GTA team leader or a realtor. Team leaders manage their own 20–30 realtors."
+                  : "New people on your team are created as realtors who use the mobile knocking app."}
               </p>
             </div>
           </div>

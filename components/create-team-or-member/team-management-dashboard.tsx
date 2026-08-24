@@ -23,6 +23,7 @@ import { apiInstance } from "@/lib/apiInstance"
 import { CreateMemberForm } from "./create-member-form"
 import { CreateTeamForm } from "./create-team-form"
 import { TeamMembersTable } from "./team-members-table"
+import { useRouter } from "next/navigation"
 
 interface TeamStats {
   totalTeams: number
@@ -96,6 +97,7 @@ const fetchTeamPerformance = async (): Promise<TeamPerformance[]> => {
 }
 
 export function TeamManagementDashboard() {
+  const router = useRouter()
   const [isAddMemberDialogOpen, setIsAddMemberDialogOpen] = useState(false)
   const [isCreateTeamDialogOpen, setIsCreateTeamDialogOpen] = useState(false)
   
@@ -246,7 +248,10 @@ export function TeamManagementDashboard() {
                 <CreateTeamForm onSuccess={handleCreateTeamSuccess} />
               </DialogContent>
             </Dialog>
-            <Button className="h-auto p-4 flex flex-col items-center space-y-2 bg-purple-50 hover:bg-purple-100 text-purple-700 border-2 border-purple-200">
+            <Button
+              onClick={() => router.push("/territory-map")}
+              className="h-auto p-4 flex flex-col items-center space-y-2 bg-purple-50 hover:bg-purple-100 text-purple-700 border-2 border-purple-200"
+            >
               <MapPin className="w-6 h-6" />
               <span className="text-sm font-medium">Assign Zones</span>
             </Button>

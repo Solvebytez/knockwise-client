@@ -88,7 +88,7 @@ export function EditTeamForm({ team, onSuccess, onCancel }: EditTeamFormProps) {
     try {
       // Enhanced search with team membership information
       // Exclude current team members from search results and only show active agents
-      const url = `/users/my-created-agents?search=${encodeURIComponent(query)}&limit=20&includeTeamInfo=true&excludeTeamId=${team._id}&status=ACTIVE`
+      const url = `/users/my-created-agents?search=${encodeURIComponent(query)}&limit=50&includeTeamInfo=true&excludeTeamId=${team._id}&status=ACTIVE`
       const response = await apiInstance.get(url)
       return response.data.data
     } catch (error) {

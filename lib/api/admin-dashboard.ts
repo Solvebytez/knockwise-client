@@ -114,6 +114,15 @@ export const adminDashboardApi = {
     assignedAgents: number;
     unassignedAgents: number;
     totalZones: number;
+    workingToday?: number;
+    idleToday?: number;
+    agentsWorkingToday?: Array<{
+      _id: string;
+      name: string;
+      email: string;
+      knocksToday: number;
+      lastKnockAt: string | null;
+    }>;
   }> => {
     const response = await apiInstance.get("/users/team-overview");
     return response.data.data;
@@ -121,8 +130,11 @@ export const adminDashboardApi = {
 
   // Get territory overview stats
   getTerritoryOverviewStats: async (): Promise<TerritoryStats> => {
-    // Use the same data source as territory-map for consistency
-    const response = await apiInstance.get("/zones/list-all?showAll=true");
+    // Team leaders get their own territories. Super admin can request the full map.
+    const { useAuthStore } = await import("@/store/userStore");
+    const role = useAuthStore.getState().user?.role;
+    const showAll = role === "SUPERADMIN" ? "?showAll=true" : "";
+    const response = await apiInstance.get(`/zones/list-all${showAll}`);
     const territories = response.data.data || [];
 
     // Calculate dynamic stats from territories data (same as territory-map)
@@ -240,14 +252,28 @@ export const adminDashboardApi = {
 
   // Get today's activity summary
   getTodayActivity: async (): Promise<TodayActivity> => {
-    const today = new Date().toISOString().split("T")[0];
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(
+      now.getDate()
+    )}`;
     const response = await apiInstance.get("/activities/statistics", {
       params: {
         startDate: today,
         endDate: today,
       },
     });
-    return response.data.data;
+    const payload = response.data.data || {};
+    return {
+      totalVisits: payload.totalVisits ?? payload.totalActivities ?? 0,
+      appointmentsSet:
+        payload.appointmentsSet ?? payload.responseStats?.APPOINTMENT_SET ?? 0,
+      callbacks: payload.callbacks ?? payload.responseStats?.CALL_BACK ?? 0,
+      notInterested:
+        payload.notInterested ?? payload.responseStats?.NOT_INTERESTED ?? 0,
+      noAnswer: payload.noAnswer ?? payload.responseStats?.NO_ANSWER ?? 0,
+      leads: payload.leads ?? payload.responseStats?.LEAD_CREATED ?? 0,
+    };
   },
 
   // Get team statistics

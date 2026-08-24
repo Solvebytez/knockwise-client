@@ -16,7 +16,8 @@ import { TeamPerformanceSkeleton } from "./skeleton-loading";
 interface TeamPerformance {
   teamName: string;
   completionRate: number;
-  avgKnocks: number;
+  avgKnocks?: number;
+  averageKnocks?: number;
   memberCount: number;
 }
 
@@ -80,7 +81,7 @@ export function TeamPerformanceCardIndependent() {
                 <div className="flex items-center gap-2">
                   <Badge variant="secondary">{team.memberCount} members</Badge>
                   <span className="text-sm text-gray-500">
-                    {team.avgKnocks} avg knocks
+                    {team.avgKnocks ?? team.averageKnocks ?? 0} knocks
                   </span>
                 </div>
               </div>

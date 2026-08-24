@@ -39,11 +39,14 @@ export async function middleware(request: NextRequest) {
   const protectedRoutes = [
     "/dashboard",
     "/territory-map",
+    "/territory-map-view",
+    "/agent-map-view",
     "/routes",
     "/route-planner",
     "/create-team",
     "/create-and-assign-zone",
     "/territory-management",
+    "/auto-zone-creation",
     "/agent",
     "/knockmap",
     "/my-territories",
@@ -76,20 +79,16 @@ export async function middleware(request: NextRequest) {
 
       // If not found by refreshToken, try to find by any cache entry (fallback)
       if (!cachedData || cachedData.expires <= now) {
-        // Try to find valid cache entry by checking all entries
-        for (const [key, value] of tokenCache.entries()) {
-          if (value.expires > now && value.data?.data?.user?.role) {
-            cachedData = value;
-            break;
-          }
-        }
+        cachedData = undefined;
       }
 
       if (cachedData && cachedData.expires > now) {
         console.log("✅ Using cached token data");
         // refreshData structure: { success, data: { user: { role, name } } }
-        const userRole = cachedData.data?.data?.user?.role;
-        const userName = cachedData.data?.data?.user?.name;
+        const userRole =
+          cachedData.data?.user?.role || cachedData.data?.data?.user?.role;
+        const userName =
+          cachedData.data?.user?.name || cachedData.data?.data?.user?.name;
 
         // Proceed with cached data only if we have valid user data
         if (userRole && userName) {
@@ -110,40 +109,18 @@ export async function middleware(request: NextRequest) {
         console.log("⏱️ Refresh throttled, using cached data or skipping...");
         if (cachedData) {
           // refreshData structure: { success, data: { user: { role, name } } }
-          const userRole = cachedData.data?.data?.user?.role;
-          const userName = cachedData.data?.data?.user?.name;
+          const userRole =
+            cachedData.data?.user?.role || cachedData.data?.data?.user?.role;
+          const userName =
+            cachedData.data?.user?.name || cachedData.data?.data?.user?.name;
           if (userRole && userName) {
             return handleRoleBasedRedirect(userRole, pathname, request);
-          } else {
-            console.log(
-              "❌ Invalid throttled cached data, clearing cookies and redirecting to login"
-            );
-            // Invalid cache during throttle = auth failure, clear everything and redirect
-            const response = NextResponse.redirect(
-              new URL("/select-user-type", request.url)
-            );
-            response.cookies.delete("refreshToken");
-            response.cookies.delete("accessToken");
-            response.cookies.delete("csrf-token");
-            response.headers.set("x-clear-auth", "true");
-            // Clear cache entry
-            tokenCache.delete(cacheKey);
-            return response;
           }
-        } else {
-          console.log(
-            "❌ No cached data during throttle, clearing cookies and redirecting to login"
-          );
-          // No cache during throttle = auth failure, clear everything and redirect
-          const response = NextResponse.redirect(
-            new URL("/select-user-type", request.url)
-          );
-          response.cookies.delete("refreshToken");
-          response.cookies.delete("accessToken");
-          response.cookies.delete("csrf-token");
-          response.headers.set("x-clear-auth", "true");
-          return response;
         }
+        console.log(
+          "⏱️ Throttled without usable cache, allowing request through"
+        );
+        return NextResponse.next();
       }
 
       lastRefreshTime.set(refreshToken as string, now);
@@ -350,10 +327,12 @@ function handleRoleBasedRedirect(
     const adminRoutes = [
       "/dashboard",
       "/territory-map",
+      "/territory-map-view",
       "/routes",
       "/create-team",
       "/create-and-assign-zone",
       "/territory-management",
+      "/auto-zone-creation",
     ];
     if (!adminRoutes.some((route) => pathname.startsWith(route))) {
       console.log(`🚫 Access denied: ${userRole} cannot access ${pathname}`);

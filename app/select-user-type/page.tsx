@@ -7,10 +7,8 @@ import { AuthLayout } from "@/components/auth-layout"
 export default function SelectUserTypePage() {
   const router = useRouter()
 
-  const handleUserTypeSelect = (userType: "SubAdmin" | "SalesRep") => {
-    // Store the selected user type in localStorage or state
+  const handleUserTypeSelect = (userType: "SuperAdmin" | "SubAdmin" | "SalesRep") => {
     localStorage.setItem("selectedUserType", userType)
-    // Navigate to login page
     router.push("/login")
   }
 
@@ -22,16 +20,22 @@ export default function SelectUserTypePage() {
           <p className="text-gray-600">Select your user type to continue</p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           <UserTypeCard
-            title="SubAdmin"
-            description="Manage territories, assign sales reps, and oversee operations"
+            title="Super Admin"
+            description="You and your partner. See every brokerage, team, and realtor."
+            icon="👨‍💼"
+            onClick={() => handleUserTypeSelect("SuperAdmin")}
+          />
+          <UserTypeCard
+            title="Team Leader"
+            description="Manage your realtors, assign door-knocking, and see who is working"
             icon="👨‍💼"
             onClick={() => handleUserTypeSelect("SubAdmin")}
           />
           <UserTypeCard
-            title="Sales Rep"
-            description="Access your assigned territories and manage leads"
+            title="Realtor"
+            description="Access your assigned territories and log door knocks"
             icon="👤"
             onClick={() => handleUserTypeSelect("SalesRep")}
           />

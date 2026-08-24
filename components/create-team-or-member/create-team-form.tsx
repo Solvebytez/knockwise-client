@@ -70,22 +70,12 @@ const createTeamMutation = async (data: CreateTeamRequest) => {
 const searchTeamMembers = async (query: string): Promise<TeamMember[]> => {
   try {
     // Enhanced search with team membership information - only show active agents
-    const url = `/users/my-created-agents?search=${encodeURIComponent(query)}&limit=20&includeTeamInfo=true&status=ACTIVE`
+    const url = `/users/my-created-agents?search=${encodeURIComponent(query)}&limit=50&includeTeamInfo=true&status=ACTIVE`
     const response = await apiInstance.get(url)
     return response.data.data
   } catch (error) {
     console.error('Error searching team members:', error)
-    // Fallback data
-    return [
-      { _id: '1', name: 'John Smith', email: 'john.smith@example.com', role: 'AGENT', status: 'ACTIVE' },
-      { _id: '2', name: 'Sarah Johnson', email: 'sarah.johnson@example.com', role: 'AGENT', status: 'ACTIVE' },
-      { _id: '3', name: 'Mike Davis', email: 'mike.davis@example.com', role: 'AGENT', status: 'ACTIVE' },
-      { _id: '4', name: 'Lisa Wilson', email: 'lisa.wilson@example.com', role: 'AGENT', status: 'ACTIVE' },
-      { _id: '5', name: 'David Brown', email: 'david.brown@example.com', role: 'AGENT', status: 'ACTIVE' },
-    ].filter(member => 
-      member.name.toLowerCase().includes(query.toLowerCase()) ||
-      member.email.toLowerCase().includes(query.toLowerCase())
-    )
+    return []
   }
 }
 

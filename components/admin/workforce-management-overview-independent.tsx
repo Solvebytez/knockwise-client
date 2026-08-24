@@ -75,13 +75,13 @@ export function WorkforceManagementOverviewIndependent() {
         </h2>
         <div className="flex gap-2">
           <button
-            onClick={() => router.push("/teams")}
+            onClick={() => router.push("/create-team")}
             className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
           >
             Manage Teams
           </button>
           <button
-            onClick={() => router.push("/agents")}
+            onClick={() => router.push("/create-team")}
             className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
           >
             Manage Agents
